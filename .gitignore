@@ -1,5 +1,23 @@
-*.zst
-pkg/
+# Makepkg build directories
 src/
+pkg/
+
+# Makepkg output package archives
+*.pkg.tar.*
+*.pkg.tar
+
+# Downloaded source archives
 *.deb
 *.part
+*.tmp
+
+# Editor and IDE artifacts
+*.swp
+*~
+.vscode/
+.idea/
+.DS_Store
+
+# Tooling and agent artifacts
+.claude/
+.mcp.json
