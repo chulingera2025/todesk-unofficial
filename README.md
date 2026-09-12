@@ -2,6 +2,10 @@
 
 Unofficial Arch Linux package for ToDesk (remote control and teamwork software), packaged from the latest upstream x86_64 Debian release.
 
+## Upstream and Credits
+
+This package is an unofficial continuation and fork of the AUR package [todesk-bin](https://aur.archlinux.org/packages/todesk-bin) previously maintained by `yjun` and `witt`. It tracks and packages the latest upstream releases from [ToDesk](https://www.todesk.com/).
+
 ## Current Status and AUR Notice
 
 New user registration on the Arch User Repository (AUR) is currently suspended by the Arch Linux infrastructure team due to spam prevention measures. As a result, this package cannot be published directly to AUR at this moment.
@@ -23,7 +27,7 @@ sudo pacman -S --needed base-devel git
 1. Clone this repository (or navigate to your local checkout):
 
    ```bash
-   git clone <repository-url> todesk-unofficial
+   git clone https://github.com/chulingera2025/todesk-unofficial.git
    cd todesk-unofficial
    ```
 

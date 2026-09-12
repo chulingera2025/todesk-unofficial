@@ -1,5 +1,7 @@
-# Maintainer: yjun <jerrysteve1101 at gmail dot com>
-# Maintainer: witt <1989161762 at qq dot com>
+# Maintainer: chulingera2025 <chulingera2025@gmail.com>
+# Contributor: yjun <jerrysteve1101 at gmail dot com>
+# Contributor: witt <1989161762 at qq dot com>
+# Upstream AUR package: https://aur.archlinux.org/packages/todesk-bin
 
 pkgname=todesk-unofficial
 _pkgname=todesk
@@ -8,7 +10,7 @@ pkgver=4.9.6.0
 pkgrel=1
 pkgdesc="Remote control and team work (x86_64 only, packaged from latest upstream deb)"
 arch=('x86_64')
-url="https://www.todesk.com/"
+url="https://github.com/chulingera2025/todesk-unofficial"
 license=('custom')
 depends=('gtk3'
          'libappindicator-gtk3'
