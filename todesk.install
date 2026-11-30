@@ -1,4 +1,74 @@
+# ToDesk 5.x bundles fallback copies of the xcb / pipewire libraries it links
+# against in /opt/todesk/lib. Its binaries use RPATH=$ORIGIN, so the libraries
+# have to be reachable from /opt/todesk/bin. Mirror the upstream deb postinst:
+# link the bundled copy only when the system does not already provide a
+# library with the same name and ELF architecture.
+_todesk_bundled_libs=(
+  libxcb-keysyms.so.1
+  libxcb-icccm.so.4
+  libxcb-xkb.so.1
+  libxcb-util.so.1
+  libpipewire-0.3.so.0
+)
+
+# Print the ELF e_machine field as hex, e.g. 3e00 for x86_64 and b700 for
+# aarch64. Used to avoid picking up a multilib library of the wrong class.
+_todesk_elf_machine() {
+  od -An -tx1 -j18 -N2 "$1" 2>/dev/null | tr -d ' \n'
+}
+
+_todesk_link_bundled_libs() {
+  local lib src dest target path machine cache found
+  machine=$(_todesk_elf_machine /opt/todesk/bin/ToDesk)
+  [ -n "${machine}" ] || return 0
+  cache=$(ldconfig -p 2>/dev/null)
+
+  for lib in "${_todesk_bundled_libs[@]}"; do
+    src="/opt/todesk/lib/${lib}"
+    dest="/opt/todesk/bin/${lib}"
+    target="../lib/${lib}"
+
+    # Drop links left by a previous installation so the decision is re-made
+    # against the libraries that are installed right now.
+    if [ -L "${dest}" ] && [ "$(readlink -- "${dest}")" = "${target}" ]; then
+      rm -f -- "${dest}"
+    fi
+
+    [ -r "${src}" ] || continue
+
+    found=''
+    while IFS= read -r path; do
+      case "${path}" in
+        /opt/todesk/*) continue ;;
+      esac
+      [ -r "${path}" ] || continue
+      if [ "$(_todesk_elf_machine "${path}")" = "${machine}" ]; then
+        found=1
+        break
+      fi
+    done < <(printf '%s\n' "${cache}" | awk -v name="${lib}" '$1 == name { print $NF }')
+
+    [ -n "${found}" ] && continue
+    if [ ! -e "${dest}" ] && [ ! -L "${dest}" ]; then
+      ln -s "${target}" "${dest}"
+    fi
+  done
+}
+
+_todesk_unlink_bundled_libs() {
+  local lib dest target
+  for lib in "${_todesk_bundled_libs[@]}"; do
+    dest="/opt/todesk/bin/${lib}"
+    target="../lib/${lib}"
+    if [ -L "${dest}" ] && [ "$(readlink -- "${dest}")" = "${target}" ]; then
+      rm -f -- "${dest}"
+    fi
+  done
+}
+
 post_install() {
+  _todesk_link_bundled_libs
+
   systemctl daemon-reload
   if systemctl -q is-active todeskd.service ;then
     systemctl restart todeskd.service
@@ -11,11 +81,11 @@ post_install() {
   else
     ECHO='echo'
   fi
-  
+
   $ECHO "\033[36m**************************************************************\033[0m"
   $ECHO "\033[36m*  todeskd daemon service must be running for todesk to work *\033[0m"
   $ECHO "\033[36m*  Type: systemctl start todeskd.service                     *\033[0m"
-  $ECHO "\033[36m*  Todesk Remote Control doesn't support Wayland, Xorg ONLY! *\033[0m"
+  $ECHO "\033[36m*  Wayland supported since 5.2.3; X11 remains the default    *\033[0m"
   $ECHO "\033[36m**************************************************************\033[0m"
 }
 
@@ -25,4 +95,8 @@ post_install() {
 
 post_upgrade() {
   post_install
+}
+
+pre_remove() {
+  _todesk_unlink_bundled_libs
 }

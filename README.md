@@ -1,6 +1,6 @@
 # todesk-unofficial
 
-Unofficial Arch Linux package for ToDesk (remote control and teamwork software), packaged from the latest upstream x86_64 Debian release.
+Unofficial Arch Linux package for ToDesk (remote control and teamwork software), packaged from the latest upstream Debian release for both `x86_64` and `aarch64`.
 
 ## Upstream and Credits
 
@@ -63,8 +63,6 @@ paru -Bi .
 
 ToDesk requires its background daemon service (`todeskd.service`) to be active before the client can connect:
 
-Start the service:
-
 ```bash
 sudo systemctl start todeskd.service
 ```
@@ -98,7 +96,7 @@ env LIBVA_DRIVER_NAME=iHD LIBVA_DRIVERS_PATH=/opt/todesk/bin GDK_BACKEND=x11 /op
 ## Package Details
 
 - **Package Name**: `todesk-unofficial`
-- **Supported Architecture**: `x86_64`
+- **Supported Architectures**: `x86_64`, `aarch64`
 - **Provides**: `todesk`
 - **Conflicts**: `todesk`, `todesk-bin`, `todesk-appimage`
 - **Runtime Dependencies**:
@@ -107,12 +105,33 @@ env LIBVA_DRIVER_NAME=iHD LIBVA_DRIVERS_PATH=/opt/todesk/bin GDK_BACKEND=x11 /op
   - `libpulse` (audio support)
   - `libxtst` (input injection for remote control)
   - `nss` (network security and cryptography)
-  - `xcb-util`, `xcb-util-wm`, `xcb-util-keysyms` (X11 window and key symbols handling)
   - `noto-fonts-cjk` (CJK character display)
+
+### Bundled Fallback Libraries
+
+Since ToDesk 5.x the upstream deb ships fallback copies of the libraries the
+client links against in `/opt/todesk/lib`:
+
+- `libxcb-keysyms.so.1`, `libxcb-icccm.so.4`, `libxcb-xkb.so.1`, `libxcb-util.so.1`
+- `libpipewire-0.3.so.0`
+
+The binaries resolve them through `RPATH=$ORIGIN` (`/opt/todesk/bin`), so the
+install script symlinks a bundled copy into `bin/` only when the system does
+not already provide the same library for the same ELF architecture. This keeps
+the package working on minimal systems without overriding distribution
+libraries, and it is why `xcb-util`, `xcb-util-wm` and `xcb-util-keysyms` are
+no longer hard dependencies.
 
 ## Wayland Considerations
 
-ToDesk upstream currently only provides native support for X11 sessions. Under Wayland sessions (such as GNOME Wayland, KDE Plasma Wayland, Sway, or Hyprland), the application will run via Xwayland using `GDK_BACKEND=x11`. Full remote desktop control capabilities (such as screen capture and remote input injection) may have limitations under pure Wayland compositors.
+Since ToDesk 5.2.3.0 the Linux client supports screen capture under Wayland
+sessions (GNOME/KDE, Ubuntu, Fedora, Kylin and UOS) through the desktop portal
+and PipeWire. The packaged launcher still exports `GDK_BACKEND=x11`, so the
+client itself starts through Xwayland; screen capture of native Wayland windows
+is handled by the portal-based capture path, and remote input injection works
+on both X11 and Wayland sessions. If a connection shows a black screen, verify
+that the portal implementation (`xdg-desktop-portal` plus the desktop-specific
+backend) and PipeWire are running on the controlled machine.
 
 ## License
 
